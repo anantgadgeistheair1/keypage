@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10-Character Code Generator</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4 font-sans antialiased">
+
+  <!-- Main Card Container -->
+  <main class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
+
+    <!-- Header -->
+    <header class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        </svg>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+        Your Code
+      </h1>
+      <p class="text-sm text-slate-400 mt-1">
+        Plain 10-character alphanumeric code (A-Z, a-z, 0-9)
+      </p>
+    </header>
+
+    <!-- Generated Code Display Box -->
+    <section class="mb-6">
+      <div class="relative flex items-center justify-center bg-slate-950 border border-slate-800 rounded-xl px-4 py-6 overflow-hidden">
+        <span
+          id="codeDisplay"
+          class="font-mono text-2xl sm:text-3xl font-bold tracking-widest text-indigo-300 select-all"
+        >
+          ----------
+        </span>
+      </div>
+    </section>
+
+    <!-- Copy Button -->
+    <section>
+      <button
+        id="copyBtn"
+        type="button"
+        class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20"
+      >
+        <svg id="copyIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span id="copyText">Copy</span>
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const CODE_LENGTH = 10;
+
+    const codeDisplay = document.getElementById('codeDisplay');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyText = document.getElementById('copyText');
+    const copyIcon = document.getElementById('copyIcon');
+
+    let currentCode = '';
+    let copyTimeout = null;
+
+    /**
+     * Generates a random 10-character alphanumeric string.
+     * Uses crypto.getRandomValues for strong randomness when available.
+     */
+    function generateCode() {
+      let result = '';
+      if (window.crypto && window.crypto.getRandomValues) {
+        const randomValues = new Uint32Array(CODE_LENGTH);
+        window.crypto.getRandomValues(randomValues);
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          result += CHARS.charAt(randomValues[i] % CHARS.length);
+        }
+      } else {
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          result += CHARS.charAt(Math.floor(Math.random() * CHARS.length));
+        }
+      }
+      return result;
+    }
+
+    /**
+     * Copies text to clipboard using a safe fallback for iframe environments.
+     */
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('Copy failed:', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * Handles copying the currently displayed code with visual feedback.
+     */
+    function handleCopy() {
+      if (!currentCode) return;
+      copyToClipboard(currentCode);
+
+      copyText.textContent = 'Copied!';
+      copyBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500', 'shadow-indigo-600/20');
+      copyBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'shadow-emerald-600/20');
+      copyIcon.classList.add('hidden');
+
+      clearTimeout(copyTimeout);
+      copyTimeout = setTimeout(() => {
+        copyText.textContent = 'Copy';
+        copyBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500', 'shadow-indigo-600/20');
+        copyBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'shadow-emerald-600/20');
+        copyIcon.classList.remove('hidden');
+      }, 1500);
+    }
+
+    copyBtn.addEventListener('click', handleCopy);
+
+    // Generate and display the 10-character code on page load
+    currentCode = generateCode();
+    codeDisplay.textContent = currentCode;
+  </script>
+</body>
+</html>
